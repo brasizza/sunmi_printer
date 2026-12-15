@@ -89,7 +89,11 @@ class SunmiPrinterClass(private  val printer: Printer?) {
                 setDot(qrcodeArgument["qrcodeSize"] as? Int ?: 4)
                 setErrorLevel(getErrorLevel(qrcodeArgument["errorLevel"] as? String))
                 setAlign(getAlignment(qrcodeArgument["align"] as? String))
-                setWidth(getPaperWidthDots())
+                // NOTA: no fijar setWidth aqui. En los estilos de elemento
+                // (QR/barcode/bitmap) width es el ancho total del elemento:
+                // con 384 el QR se escala a todo el ancho del papel e
+                // ignora el tamano de modulo (setDot). El ancho de papel
+                // solo debe fijarse en la linea (initLine/TextStyle).
             }
 
             val qrText = qrcodeArgument["text"] as? String ?: return "No text provided for QR code"
@@ -109,7 +113,7 @@ class SunmiPrinterClass(private  val printer: Printer?) {
                 setBarHeight(barcodeArgument["height"] as? Int ?: 0)
                 setReadable(getTextPosition(barcodeArgument["textPos"] as? String))
                 setAlign(getAlignment(barcodeArgument["align"] as? String))
-                setWidth(getPaperWidthDots())
+                // Sin setWidth: es el ancho total del elemento (ver printQrcode).
                 setSymbology(getSymbology(barcodeArgument["type"] as? String))
             }
 
@@ -179,7 +183,8 @@ class SunmiPrinterClass(private  val printer: Printer?) {
     fun printImage(bitmap: Bitmap?, alignArgument: String?)  : String {
 
         lineApi?.initLine(BaseStyle.getStyle().setAlign(getAlignment(alignArgument)).setWidth(getPaperWidthDots()))
-        lineApi?.printBitmap(bitmap, BitmapStyle.getStyle().setAlgorithm(ImageAlgorithm.DITHERING).setWidth(getPaperWidthDots()))
+        // Sin setWidth en el BitmapStyle: es el ancho total del elemento (ver printQrcode).
+        lineApi?.printBitmap(bitmap, BitmapStyle.getStyle().setAlgorithm(ImageAlgorithm.DITHERING))
         return "ok"
     }
 
