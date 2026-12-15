@@ -1,6 +1,10 @@
 
 # Changelog
 
+## 4.2.1#
+[Antonio Bellido](https://github.com/abellido) fixed left-clipping on 58mm intermitent in the devices!
+
+
 ## 4.2.0#
 - Updates the minimum supported SDK version to Flutter 3.44/Dart 3.12.
 - Migrates to built-in Kotlin (AGP 9 support).
