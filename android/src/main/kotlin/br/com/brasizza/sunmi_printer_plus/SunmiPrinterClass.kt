@@ -9,6 +9,7 @@ import com.sunmi.printerx.enums.DividingLine
 import com.sunmi.printerx.enums.ErrorLevel
 import com.sunmi.printerx.enums.HumanReadable
 import com.sunmi.printerx.enums.ImageAlgorithm
+import com.sunmi.printerx.enums.PrinterInfo
 import com.sunmi.printerx.enums.Symbology
 import com.sunmi.printerx.style.BarcodeStyle
 import com.sunmi.printerx.style.BaseStyle
@@ -19,12 +20,40 @@ import com.sunmi.printerx.style.TextStyle
 
 class SunmiPrinterClass(private  val printer: Printer?) {
     private var lineApi = printer?.lineApi();
+
+    // Ancho útil de la línea en puntos (58mm = 384, 80mm = 576), consultado
+    // una sola vez al servicio de impresión. Sin fijar setWidth, el SDK
+    // compone la línea con un ancho por defecto/cacheado que puede no
+    // coincidir con el rollo cargado: las líneas LEFT (que no necesitan el
+    // ancho para alinear) salen desplazadas/recortadas en papel de 58mm.
+    @Volatile
+    private var paperWidthDots: Int? = null
+
+    private fun getPaperWidthDots(): Int {
+        paperWidthDots?.let { return it }
+        val width = try {
+            val info = printer?.queryApi()?.getInfo(PrinterInfo.PAPER)
+            val paper = Regex("\\d+").find(info ?: "")?.value?.toIntOrNull()
+            Log.d("sunmi_printer_plus", "PrinterInfo.PAPER='$info' -> paper=$paper")
+            when {
+                paper == 80 -> 576
+                paper != null && paper >= 200 -> paper
+                else -> 384
+            }
+        } catch (e: Exception) {
+            Log.e("sunmi_printer_plus", "Error reading paper spec: ${e.message}")
+            384
+        }
+        paperWidthDots = width
+        return width
+    }
     fun printText(printerArgument: Map<String, Any>?): String {
         if (printerArgument == null) return "No arguments provided"
 
         return try {
             val textStyle = TextStyle.getStyle().apply {
                 setAlign(getAlignment(printerArgument["align"] as? String))
+                setWidth(getPaperWidthDots())
                 setTextSize( printerArgument["fontSize"] as? Int ?: 24)
                 enableBold(printerArgument["bold"] as? Boolean ?: false)
                 enableUnderline(printerArgument["underline"] as? Boolean ?: false)
@@ -34,7 +63,7 @@ class SunmiPrinterClass(private  val printer: Printer?) {
             }
             val text = printerArgument["text"] as? String
                 ?: return "No text provided to print"
-            lineApi?.initLine(BaseStyle.getStyle().setAlign(getAlignment(printerArgument["align"] as? String)))
+            lineApi?.initLine(BaseStyle.getStyle().setAlign(getAlignment(printerArgument["align"] as? String)).setWidth(getPaperWidthDots()))
             lineApi?.printText(text, textStyle)
             "ok"
         } catch (e: SdkException) {
@@ -60,6 +89,7 @@ class SunmiPrinterClass(private  val printer: Printer?) {
                 setDot(qrcodeArgument["qrcodeSize"] as? Int ?: 4)
                 setErrorLevel(getErrorLevel(qrcodeArgument["errorLevel"] as? String))
                 setAlign(getAlignment(qrcodeArgument["align"] as? String))
+                setWidth(getPaperWidthDots())
             }
 
             val qrText = qrcodeArgument["text"] as? String ?: return "No text provided for QR code"
@@ -79,6 +109,7 @@ class SunmiPrinterClass(private  val printer: Printer?) {
                 setBarHeight(barcodeArgument["height"] as? Int ?: 0)
                 setReadable(getTextPosition(barcodeArgument["textPos"] as? String))
                 setAlign(getAlignment(barcodeArgument["align"] as? String))
+                setWidth(getPaperWidthDots())
                 setSymbology(getSymbology(barcodeArgument["type"] as? String))
             }
 
@@ -147,8 +178,8 @@ class SunmiPrinterClass(private  val printer: Printer?) {
 
     fun printImage(bitmap: Bitmap?, alignArgument: String?)  : String {
 
-        lineApi?.initLine(BaseStyle.getStyle().setAlign(getAlignment(alignArgument )))
-        lineApi?.printBitmap(bitmap, BitmapStyle.getStyle().setAlgorithm(ImageAlgorithm.DITHERING))
+        lineApi?.initLine(BaseStyle.getStyle().setAlign(getAlignment(alignArgument)).setWidth(getPaperWidthDots()))
+        lineApi?.printBitmap(bitmap, BitmapStyle.getStyle().setAlgorithm(ImageAlgorithm.DITHERING).setWidth(getPaperWidthDots()))
         return "ok"
     }
 
