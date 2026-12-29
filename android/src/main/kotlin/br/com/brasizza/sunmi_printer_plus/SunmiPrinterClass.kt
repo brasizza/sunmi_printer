@@ -38,6 +38,7 @@ class SunmiPrinterClass(private  val printer: Printer?) {
             when {
                 paper == 80 -> 576
                 paper != null && paper >= 200 -> paper
+                paper == 58 -> 384
                 else -> 384
             }
         } catch (e: Exception) {

@@ -2,6 +2,9 @@
 # Changelog
 
 ## 4.2.1#
+[Antonio Bellido](https://github.com/abellido) return error when  printer is not initialized instead fatal error in kt (kotlin.UninitializedPropertyAccessException: lateinit property configPrinter has not been initialized)
+
+## 4.2.1#
 [Antonio Bellido](https://github.com/abellido) fixed left-clipping on 58mm intermitent in the devices!
 
 
