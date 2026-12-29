@@ -39,6 +39,18 @@ class SunmiPrinterPlusPlugin : FlutterPlugin, MethodCallHandler {
     }
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
+        if (call.method != "rebindPrinter" &&
+            call.method != "getPlatformVersion" &&
+            !::configPrinter.isInitialized
+        ) {
+            result.error(
+                "PRINTER_NOT_INITIALIZED",
+                "No Sunmi printer is available on this device",
+                null
+            )
+            return
+        }
+
         when (call.method) {
             "rebindPrinter" -> {
                 sunmiInit.initPrinter { selectPrinter ->
